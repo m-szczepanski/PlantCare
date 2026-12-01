@@ -477,6 +477,24 @@ describe("PlantDetailPage", () => {
     );
   });
 
+  it("moves the health card to the top when a checkup is due", async () => {
+    vi.mocked(plantsApi.get).mockResolvedValue({ ...plant, checkupDue: true });
+
+    renderWithProviders(<PlantDetailPage />, { path: "/plants/:id", route: "/plants/1" });
+
+    const health = await screen.findByText("Health");
+    const details = screen.getByText("Details");
+    expect(health.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("keeps the health card in its regular place when no checkup is due", async () => {
+    renderWithProviders(<PlantDetailPage />, { path: "/plants/:id", route: "/plants/1" });
+
+    const details = await screen.findByText("Details");
+    const health = screen.getByText("Health");
+    expect(details.compareDocumentPosition(health) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("shows the current health status and past checkups", async () => {
     vi.mocked(plantsApi.get).mockResolvedValue({
       ...plant,
