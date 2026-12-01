@@ -233,6 +233,8 @@ export function PlantDetailPage() {
         </div>
       </div>
 
+      {plant.checkupDue ? <HealthCheckCard plant={plant} /> : null}
+
       <div className="flex flex-col gap-4 lg:flex-row">
         <Card className="order-2 min-w-0 flex-1 lg:order-1">
           <CardHeader>
@@ -469,7 +471,7 @@ export function PlantDetailPage() {
 
       <CareTasksCard plantId={plantId} />
 
-      <HealthCheckCard plant={plant} />
+      {plant.checkupDue ? null : <HealthCheckCard plant={plant} />}
 
       <JournalCard plantId={plantId} nickName={plant.nickName} />
 

@@ -1,9 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import type { WateringLogEntry } from "@/api/types";
 import { WateringHistoryChart } from "@/components/charts/WateringHistoryChart";
 
 const DAY_MS = 86_400_000;
+
+// Mid-month anchor so relative day offsets never cross a month boundary, which
+// would make the "this month" assertions fail depending on the run date.
+const NOW = new Date(2026, 2, 15, 12, 0, 0);
 
 function log(daysAgo: number, id = daysAgo): WateringLogEntry {
   return {
@@ -20,6 +24,15 @@ function monthLabel(date: Date): string {
 }
 
 describe("WateringHistoryChart", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("renders one bar per month for the last six months", () => {
     render(<WateringHistoryChart logs={[log(1)]} />);
 
