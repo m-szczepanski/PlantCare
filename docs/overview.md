@@ -14,6 +14,7 @@ A self-hosted, highly customizable web app for tracking owned plants, watering r
 - Simple dashboard: "due today / overdue / upcoming" view
 - "Mark as watered" action with a per-plant watering history
 - Monthly health checkups: four statuses (sick/bad/good/excellent) answered once a month (prompted on the dashboard and via the ntfy digest); the latest answer adjusts the watering/fertilizing schedule until the next checkup
+- Vacation mode: a sidebar page with an on/off switch; once on, the user picks departure and return dates and the app calculates which plants need a drink the day before leaving and how much (pot size × month-based sun/heat factor), flags plants that won't last the trip, pauses reminders while away, sends one pre-trip watering digest, and shows absence care tips
 - Bilingual UI (English + Polish) with a language switch; localized species profiles, due messages and push notifications
 
 **Explicit non-goals for v1:** multi-user auth, mobile app, cloud sync. The app stays single-user and local-network friendly.
@@ -132,6 +133,13 @@ NotificationLog (optional, for dedup/audit)
 - SentAt
 - Type (e.g., WateringDue)
 
+VacationSettings (single row — sidebar switch + dates)
+- Id (always 1)
+- Enabled
+- DepartureDate (nullable, date-only)
+- ReturnDate (nullable, date-only)
+- PreWaterReminderSentAt (nullable — per-trip dedup of the pre-trip digest)
+
 Device (MQTT self-watering / monitoring appliance — optional, ENABLE_DEVICES)
 - Id (also the MQTT identifier)
 - Name
@@ -162,6 +170,9 @@ POST   /api/plant-profiles
 PUT    /api/plant-profiles/{id}
 
 GET    /api/dashboard              due today / overdue / upcoming summary
+
+GET    /api/vacation               vacation mode: enabled flag + dates and the computed pre-departure watering plan (which plants, when, how much)
+PUT    /api/vacation               enable/disable and set the departure/return dates
 
 GET    /api/devices                list devices (+ latest reading) — ENABLE_DEVICES
 POST   /api/devices                create a device
