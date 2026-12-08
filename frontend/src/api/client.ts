@@ -1,4 +1,4 @@
-import type { CareTask, CareTaskType, Dashboard, Device, DeviceInput, HealthCheckEntry, HealthStatus, ImportResult, Insights, JournalEntry, NotificationTestResult, Plant, PlantInput, PlantNote, PlantProfile, PlantProfileInput, Room, RoomInput, SoilTypeOption, StatusInfo, WaterDetails, WateringCheckResult, WateringLogEntry } from "./types";
+import type { CareTask, CareTaskType, Dashboard, Device, DeviceInput, HealthCheckEntry, HealthStatus, ImportResult, Insights, JournalEntry, NotificationTestResult, Plant, PlantInput, PlantNote, PlantProfile, PlantProfileInput, Room, RoomInput, SoilTypeOption, StatusInfo, VacationInfo, VacationInput, WaterDetails, WateringCheckResult, WateringLogEntry } from "./types";
 import { apiHeaders, API_BASE_URL } from "./headers";
 
 export interface HealthResponse {
@@ -199,6 +199,12 @@ export const notificationsApi = {
       body: JSON.stringify({ message: message?.trim() || null }),
     }),
   runCheck: () => request<WateringCheckResult>("/notifications/run-check", { method: "POST" }),
+};
+
+export const vacationApi = {
+  get: () => request<VacationInfo>("/vacation"),
+  update: (input: VacationInput) =>
+    request<VacationInfo>("/vacation", { method: "PUT", body: JSON.stringify(input) }),
 };
 
 export const backupApi = {

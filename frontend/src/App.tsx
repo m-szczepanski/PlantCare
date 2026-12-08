@@ -11,6 +11,7 @@ import { ProfilesPage } from "@/pages/ProfilesPage";
 import { StatusPage } from "@/pages/StatusPage";
 import { RoomsPage } from "@/pages/RoomsPage";
 import { PlantsPage } from "@/pages/PlantsPage";
+import { VacationPage } from "@/pages/VacationPage";
 import { WallPage } from "@/pages/WallPage";
 
 function Layout() {
@@ -32,6 +33,7 @@ export function App() {
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/insights" element={<InsightsPage />} />
         <Route path="/rooms" element={<RoomsPage />} />
+        <Route path="/vacation" element={<VacationPage />} />
         <Route path="/devices" element={<DevicesPage />} />
         <Route path="/profiles" element={<ProfilesPage />} />
         <Route path="/status" element={<StatusPage />} />

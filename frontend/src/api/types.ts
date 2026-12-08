@@ -332,3 +332,38 @@ export interface PlantInput {
   plantProfileId?: number | null;
   lastWateredAt?: string | null;
 }
+
+export type VacationPhase = "Off" | "Planned" | "Active" | "Ended";
+
+export type VacationAction = "PreWater" | "PreWaterAtRisk" | "NoAction" | "NotScheduled";
+
+export interface VacationPlanItem {
+  plantId: number;
+  nickName: string;
+  roomName: string | null;
+  action: VacationAction;
+  waterOn: string | null;
+  amountMilliliters: number | null;
+  coveredUntil: string | null;
+  shortfallDays: number | null;
+  nextDueDate: string | null;
+  dueMessage: string;
+  hasDevice: boolean;
+}
+
+export interface VacationInfo {
+  enabled: boolean;
+  phase: VacationPhase;
+  departureDate: string | null;
+  returnDate: string | null;
+  lengthDays: number | null;
+  preWaterDay: string | null;
+  dryingPercent: number | null;
+  plan: VacationPlanItem[];
+}
+
+export interface VacationInput {
+  enabled: boolean;
+  departureDate?: string | null;
+  returnDate?: string | null;
+}
