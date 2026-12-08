@@ -361,6 +361,9 @@ namespace PlantCare.Api.Data.Migrations
                     b.Property<string>("DiagnosisChecklist")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("DryToleranceDays")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("HumidityNotes")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -447,6 +450,31 @@ namespace PlantCare.Api.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Rooms");
+                });
+
+            modelBuilder.Entity("PlantCare.Api.Models.VacationSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("DepartureDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PassiveWateringJson")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("PreWaterReminderSentAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ReturnDate")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("VacationSettings");
                 });
 
             modelBuilder.Entity("PlantCare.Api.Models.CareTask", b =>

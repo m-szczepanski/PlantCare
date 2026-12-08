@@ -28,7 +28,7 @@ public interface IDeviceWateringService
 
 public sealed partial class DeviceWateringService(
     AppDbContext db,
-    IPlantService plants,
+    IWateringScheduleService schedule,
     IDeviceCommandService commands,
     IEnumerable<INotificationChannel> channels,
     DeviceWateringOptions options,
@@ -39,11 +39,22 @@ public sealed partial class DeviceWateringService(
     {
         var now = DateTime.UtcNow;
         var startOfToday = now.Date;
-        var all = await plants.ListAsync(cancellationToken);
 
-        var candidates = all
-            .Where(p => p.DeviceId is not null
-                && p.DueStatus is PlantDueStatus.Overdue or PlantDueStatus.DueToday)
+        // Vacation mode floors human-facing due dates past the return, but devices
+        // keep watering on the real clock while the user is away — the whole point
+        // of hardware — so this pass reads the unshifted schedule directly.
+        var candidates = (await db.Plants
+                .AsNoTracking()
+                .Include(p => p.Device)
+                .Include(p => p.CareTasks)
+                .Where(p => p.DeviceId != null)
+                .ToListAsync(cancellationToken))
+            .Where(p => schedule.GetDueInfo(
+                    p.CareTasks.FirstOrDefault(t => t.Type == CareTaskType.Watering),
+                    p,
+                    DateOnly.FromDateTime(startOfToday),
+                    applyVacation: false).Status
+                is PlantDueStatus.Overdue or PlantDueStatus.DueToday)
             .ToList();
 
         var watered = 0;
@@ -60,7 +71,7 @@ public sealed partial class DeviceWateringService(
                 continue;
             }
 
-            if (plant.SoilMoisturePct is { } moisture)
+            if (plant.Device?.LastMoisturePct is { } moisture)
             {
                 if (moisture >= options.MoistureThresholdPct)
                 {

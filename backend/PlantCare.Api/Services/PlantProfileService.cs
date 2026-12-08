@@ -62,6 +62,7 @@ public sealed class PlantProfileService(AppDbContext db, IAppLocalizer localizer
             CommonName = commonName,
             ScientificName = dto.ScientificName?.Trim(),
             DefaultWateringIntervalDays = dto.DefaultWateringIntervalDays,
+            DryToleranceDays = dto.DryToleranceDays,
             LightRequirement = dto.LightRequirement,
             HumidityNotes = dto.HumidityNotes.Trim(),
             CareTips = dto.CareTips.Trim(),
@@ -107,6 +108,7 @@ public sealed class PlantProfileService(AppDbContext db, IAppLocalizer localizer
             profile.CommonName = commonName;
             profile.ScientificName = dto.ScientificName?.Trim();
             profile.DefaultWateringIntervalDays = dto.DefaultWateringIntervalDays;
+            profile.DryToleranceDays = dto.DryToleranceDays;
             profile.LightRequirement = dto.LightRequirement;
             profile.HumidityNotes = dto.HumidityNotes.Trim();
             profile.CareTips = dto.CareTips.Trim();
@@ -164,6 +166,7 @@ public sealed class PlantProfileService(AppDbContext db, IAppLocalizer localizer
             CommonName = ProfileTranslations.LocalizedCommonName(profile, translation) ?? profile.CommonName,
             ScientificName = profile.ScientificName,
             DefaultWateringIntervalDays = profile.DefaultWateringIntervalDays,
+            DryToleranceDays = profile.DryToleranceDays,
             LightRequirement = profile.LightRequirement,
             HumidityNotes = ProfileTranslations.LocalizedHumidityNotes(profile, translation),
             CareTips = ProfileTranslations.LocalizedCareTips(profile, translation),

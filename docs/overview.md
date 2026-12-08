@@ -14,6 +14,7 @@ A self-hosted, highly customizable web app for tracking owned plants, watering r
 - Simple dashboard: "due today / overdue / upcoming" view
 - "Mark as watered" action with a per-plant watering history
 - Monthly health checkups: four statuses (sick/bad/good/excellent) answered once a month (prompted on the dashboard and via the ntfy digest); the latest answer adjusts the watering/fertilizing schedule until the next checkup
+- Vacation mode: a sidebar page with an on/off switch; once on, the user picks departure and return dates and the app calculates which plants need a drink the day before leaving and how much (pot size × month-based sun/heat factor, survival from per-species dry tolerance). The user can mark plants as covered by a **passive watering aid** (drip bottle, wicking rope, clay spike, capillary mat) and the plan factors its water supply in. The mode **moves every watering that falls inside the chosen window to the day after the return** (dashboard, calendar, ICS and digests all see the shifted schedule; overdue counts from the first day back), snoozes all watering notifications for the timeframe, sends one pre-trip watering digest, and shows absence care tips
 - Bilingual UI (English + Polish) with a language switch; localized species profiles, due messages and push notifications
 
 **Explicit non-goals for v1:** multi-user auth, mobile app, cloud sync. The app stays single-user and local-network friendly.
@@ -90,6 +91,7 @@ PlantProfile (species-level defaults — seedable/customizable)
 - CommonName
 - ScientificName (nullable)
 - DefaultWateringIntervalDays
+- DryToleranceDays (nullable — how long the species endures without water; vacation planning, estimated from the interval when unset)
 - LightRequirement (enum: Low/Medium/Bright/DirectSun)
 - HumidityNotes
 - CareTips (text/markdown)
@@ -132,6 +134,14 @@ NotificationLog (optional, for dedup/audit)
 - SentAt
 - Type (e.g., WateringDue)
 
+VacationSettings (single row — sidebar switch + dates)
+- Id (always 1)
+- Enabled
+- DepartureDate (nullable, date-only)
+- ReturnDate (nullable, date-only)
+- PreWaterReminderSentAt (nullable — per-trip dedup of the pre-trip digest)
+- PassiveWateringJson (nullable — aids left for the trip: [{plantId, method, days?}]; methods: DripBag/WickingRope/TerracottaSpike/CapillaryMat)
+
 Device (MQTT self-watering / monitoring appliance — optional, ENABLE_DEVICES)
 - Id (also the MQTT identifier)
 - Name
@@ -162,6 +172,9 @@ POST   /api/plant-profiles
 PUT    /api/plant-profiles/{id}
 
 GET    /api/dashboard              due today / overdue / upcoming summary
+
+GET    /api/vacation               vacation mode: enabled flag + dates and the computed pre-departure watering plan (which plants, when, how much)
+PUT    /api/vacation               enable/disable and set the departure/return dates
 
 GET    /api/devices                list devices (+ latest reading) — ENABLE_DEVICES
 POST   /api/devices                create a device

@@ -31,6 +31,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<DeviceWateringLog> DeviceWateringLogs => Set<DeviceWateringLog>();
 
+    public DbSet<VacationSettings> VacationSettings => Set<VacationSettings>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<PlantProfile>(entity =>
@@ -160,6 +162,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<NotificationDigest>(entity =>
         {
             entity.HasIndex(d => d.SentAt);
+        });
+
+        modelBuilder.Entity<VacationSettings>(entity =>
+        {
+            // Singleton row keyed by VacationSettings.SingletonId; the id is written
+            // explicitly (ValueGeneratedNever) so it stays provider-portable.
+            entity.HasKey(v => v.Id);
+            entity.Property(v => v.Id).ValueGeneratedNever();
         });
     }
 }

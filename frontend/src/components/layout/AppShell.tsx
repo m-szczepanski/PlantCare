@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from "react";
-import { Activity, Armchair, BarChart3, BookOpen, CalendarDays, Cpu, Leaf, LayoutDashboard, Plus, Sprout } from "lucide-react";
+import { Activity, Armchair, BarChart3, BookOpen, CalendarDays, Cpu, Leaf, LayoutDashboard, Plane, Plus, Sprout } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
@@ -37,6 +37,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/plants", labelKey: "nav.plants", icon: Sprout, end: false },
   { to: "/rooms", labelKey: "nav.rooms", icon: Armchair, end: true },
   { to: "/calendar", labelKey: "nav.calendar", icon: CalendarDays, end: true },
+  { to: "/vacation", labelKey: "nav.vacation", icon: Plane, end: true },
   { to: "/insights", labelKey: "nav.insights", icon: BarChart3, end: true },
   { to: "/devices", labelKey: "nav.devices", icon: Cpu, end: true },
   { to: "/profiles", labelKey: "nav.profiles", icon: BookOpen, end: true },

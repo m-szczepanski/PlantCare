@@ -18,6 +18,13 @@ public class PlantProfile
 
     public bool DefaultReduceInWinter { get; set; }
 
+    /// <summary>
+    /// How many days this species tolerates without water before showing harm
+    /// (vacation planning). Null = estimated from the watering interval
+    /// (see <see cref="Services.DryTolerances"/>).
+    /// </summary>
+    public int? DryToleranceDays { get; set; }
+
     public bool ToxicToPets { get; set; }
 
     public bool ToxicToChildren { get; set; }

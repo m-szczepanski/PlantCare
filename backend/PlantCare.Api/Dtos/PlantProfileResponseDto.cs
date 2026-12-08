@@ -12,6 +12,8 @@ public class PlantProfileResponseDto
 
     public int DefaultWateringIntervalDays { get; set; }
 
+    public int? DryToleranceDays { get; set; }
+
     public LightRequirement LightRequirement { get; set; }
 
     public required string HumidityNotes { get; set; }

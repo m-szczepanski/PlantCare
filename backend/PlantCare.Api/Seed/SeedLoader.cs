@@ -92,6 +92,7 @@ public static partial class SeedLoader
                 CommonName = seed.CommonName,
                 ScientificName = seed.ScientificName,
                 DefaultWateringIntervalDays = seed.DefaultWateringIntervalDays,
+                DryToleranceDays = seed.DryToleranceDays,
                 LightRequirement = seed.LightRequirement,
                 HumidityNotes = seed.HumidityNotes,
                 CareTips = seed.CareTips,
@@ -118,7 +119,8 @@ public static partial class SeedLoader
         [property: JsonPropertyName("careTips")] string CareTips,
         [property: JsonPropertyName("toxicToPets")] bool ToxicToPets = false,
         [property: JsonPropertyName("toxicToChildren")] bool ToxicToChildren = false,
-        [property: JsonPropertyName("diagnosisChecklist")] string? DiagnosisChecklist = null);
+        [property: JsonPropertyName("diagnosisChecklist")] string? DiagnosisChecklist = null,
+        [property: JsonPropertyName("dryToleranceDays")] int? DryToleranceDays = null);
 
     /// <summary>
     /// Localized profile content shipped as plant-profiles.&lt;lang&gt;.json next to the
