@@ -1,0 +1,188 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Mvc.Testing;
+using PlantCare.Api.Dtos;
+using PlantCare.Api.Services;
+using Xunit;
+
+namespace PlantCare.Api.Tests;
+
+public class VacationApiTests : IDisposable
+{
+    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    private readonly TempDatabase _database = new();
+    private readonly HttpClient _client;
+
+    public VacationApiTests()
+    {
+        _factory = _database.CreateFactory();
+        _client = _factory.CreateClient();
+    }
+
+    private readonly WebApplicationFactory<Program> _factory;
+
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow.Date);
+
+    private async Task<PlantResponseDto> CreatePlant(
+        string nickName,
+        int intervalDays,
+        int daysSinceWatered,
+        int? potSizeCm = null,
+        bool notifyEnabled = true)
+    {
+        var created = await _client.PostAsJsonAsync("/api/plants", new
+        {
+            nickName,
+            customWateringIntervalDays = intervalDays,
+            lastWateredAt = DateTime.UtcNow.Date.AddDays(-daysSinceWatered),
+            potSizeCm,
+            notifyEnabled,
+        }, Options);
+        created.EnsureSuccessStatusCode();
+        return (await created.Content.ReadFromJsonAsync<PlantResponseDto>(Options))!;
+    }
+
+    private async Task<VacationResponseDto> SetVacation(
+        bool enabled,
+        DateOnly? departure,
+        DateOnly? returnDay)
+    {
+        var response = await _client.PutAsJsonAsync("/api/vacation", new
+        {
+            enabled,
+            departureDate = departure?.ToString("yyyy-MM-dd"),
+            returnDate = returnDay?.ToString("yyyy-MM-dd"),
+        }, Options);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<VacationResponseDto>(Options))!;
+    }
+
+    private async Task<VacationResponseDto> GetVacation()
+    {
+        var response = await _client.GetAsync("/api/vacation");
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<VacationResponseDto>(Options))!;
+    }
+
+    [Fact]
+    public async Task Get_DefaultsToOff()
+    {
+        var vacation = await GetVacation();
+
+        Assert.False(vacation.Enabled);
+        Assert.Equal(VacationPhase.Off, vacation.Phase);
+        Assert.Null(vacation.DepartureDate);
+        Assert.Null(vacation.ReturnDate);
+        Assert.Empty(vacation.Plan);
+    }
+
+    [Fact]
+    public async Task Update_WithoutDates_IsRejected()
+    {
+        var response = await _client.PutAsJsonAsync("/api/vacation", new { enabled = true }, Options);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Contains("Vacation dates are required.", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Update_ReturnBeforeDeparture_IsRejected()
+    {
+        var response = await _client.PutAsJsonAsync("/api/vacation", new
+        {
+            enabled = true,
+            departureDate = Today.AddDays(5).ToString("yyyy-MM-dd"),
+            returnDate = Today.AddDays(2).ToString("yyyy-MM-dd"),
+        }, Options);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var off = await GetVacation();
+        Assert.False(off.Enabled);
+    }
+
+    [Fact]
+    public async Task Update_PersistsDates_AndComputesPlan()
+    {
+        var dueMidway = await CreatePlant("Midway", intervalDays: 7, daysSinceWatered: 5, potSizeCm: 15);
+        _ = await CreatePlant("FineForNow", intervalDays: 21, daysSinceWatered: 0);
+        _ = await CreatePlant("QuickDry", intervalDays: 4, daysSinceWatered: 3);
+        var unscheduled = await _client.PostAsJsonAsync("/api/plants", new { nickName = "NoSchedule" }, Options);
+        unscheduled.EnsureSuccessStatusCode();
+
+        var departure = Today.AddDays(3);
+        var returnDay = Today.AddDays(8);
+        var vacation = await SetVacation(true, departure, returnDay);
+
+        Assert.True(vacation.Enabled);
+        Assert.Equal(VacationPhase.Planned, vacation.Phase);
+        Assert.Equal(6, vacation.LengthDays);
+        Assert.Equal(departure.AddDays(-1).ToDateTime(TimeOnly.MinValue), vacation.PreWaterDay);
+        Assert.NotNull(vacation.DryingPercent);
+
+        var coverage = VacationSeasons.AverageCoverage(departure, returnDay);
+        var items = vacation.Plan.ToDictionary(i => i.NickName);
+
+        var midway = items["Midway"];
+        Assert.Equal(VacationAction.PreWater, midway.Action);
+        Assert.Equal(departure.AddDays(-1).ToDateTime(TimeOnly.MinValue), midway.WaterOn);
+        Assert.Equal(
+            VacationSeasons.WaterAmountMilliliters(15, coverage),
+            midway.AmountMilliliters);
+        Assert.NotNull(midway.CoveredUntil);
+
+        Assert.Equal(VacationAction.NoAction, items["FineForNow"].Action);
+        Assert.NotNull(items["FineForNow"].NextDueDate);
+
+        var quickDry = items["QuickDry"];
+        Assert.Equal(VacationAction.PreWaterAtRisk, quickDry.Action);
+        Assert.True(quickDry.ShortfallDays > 0);
+
+        Assert.Equal(VacationAction.NotScheduled, items["NoSchedule"].Action);
+    }
+
+    [Fact]
+    public async Task Update_ActiveTrip_PhaseIsActive_AndWaterDayIsToday()
+    {
+        _ = await CreatePlant("Parched", intervalDays: 3, daysSinceWatered: 2);
+
+        var vacation = await SetVacation(true, Today.AddDays(-1), Today.AddDays(4));
+
+        Assert.Equal(VacationPhase.Active, vacation.Phase);
+        var item = Assert.Single(vacation.Plan);
+        Assert.Equal(VacationAction.PreWaterAtRisk, item.Action);
+        Assert.Equal(Today.ToDateTime(TimeOnly.MinValue), item.WaterOn);
+    }
+
+    [Fact]
+    public async Task Update_Disabled_ClearsPlanAndPhase()
+    {
+        _ = await CreatePlant("Waiting", intervalDays: 7, daysSinceWatered: 5);
+        await SetVacation(true, Today.AddDays(3), Today.AddDays(8));
+
+        var off = await SetVacation(false, null, null);
+
+        Assert.False(off.Enabled);
+        Assert.Equal(VacationPhase.Off, off.Phase);
+        Assert.Empty(off.Plan);
+    }
+
+    [Fact]
+    public async Task Update_PastTrip_PhaseIsEnded_AndPlanIsEmpty()
+    {
+        _ = await CreatePlant("Neglected", intervalDays: 3, daysSinceWatered: 9);
+
+        var vacation = await SetVacation(true, Today.AddDays(-10), Today.AddDays(-2));
+
+        Assert.Equal(VacationPhase.Ended, vacation.Phase);
+        Assert.Empty(vacation.Plan);
+    }
+
+    public void Dispose() => _factory.Dispose();
+}
