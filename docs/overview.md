@@ -14,7 +14,7 @@ A self-hosted, highly customizable web app for tracking owned plants, watering r
 - Simple dashboard: "due today / overdue / upcoming" view
 - "Mark as watered" action with a per-plant watering history
 - Monthly health checkups: four statuses (sick/bad/good/excellent) answered once a month (prompted on the dashboard and via the ntfy digest); the latest answer adjusts the watering/fertilizing schedule until the next checkup
-- Vacation mode: a sidebar page with an on/off switch; once on, the user picks departure and return dates and the app calculates which plants need a drink the day before leaving and how much (pot size × month-based sun/heat factor), flags plants that won't last the trip, pauses reminders while away, sends one pre-trip watering digest, and shows absence care tips
+- Vacation mode: a sidebar page with an on/off switch; once on, the user picks departure and return dates and the app calculates which plants need a drink the day before leaving and how much (pot size × month-based sun/heat factor), flags plants that won't last the trip, **moves every watering due inside the chosen window to the day after the return** (dashboard, calendar, ICS and digests all see the shifted schedule; overdue counts from the first day back), snoozes all watering notifications for the timeframe, sends one pre-trip watering digest, and shows absence care tips
 - Bilingual UI (English + Polish) with a language switch; localized species profiles, due messages and push notifications
 
 **Explicit non-goals for v1:** multi-user auth, mobile app, cloud sync. The app stays single-user and local-network friendly.
