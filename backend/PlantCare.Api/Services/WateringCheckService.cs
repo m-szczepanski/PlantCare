@@ -230,7 +230,10 @@ public sealed partial class WateringCheckService(
             var amount = i.AmountMilliliters is { } ml
                 ? localizer.Tf("digest.vacation.amount", ml)
                 : localizer.T("digest.vacation.deep");
-            return $"• {i.NickName}{(i.RoomName is null ? "" : $" ({i.RoomName})")} — {amount}"
+            var aid = i.PassiveWateringMethod is { } method
+                ? " " + localizer.Tf("digest.vacation.aid", localizer.T($"digest.vacation.method.{method}"))
+                : "";
+            return $"• {i.NickName}{(i.RoomName is null ? "" : $" ({i.RoomName})")} — {amount}{aid}"
                 + (i.Action == VacationAction.PreWaterAtRisk ? localizer.T("digest.vacation.risk") : "");
         }));
 

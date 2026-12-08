@@ -187,6 +187,27 @@ public class VacationDigestApiTests : IDisposable
     }
 
     [Fact]
+    public async Task PreTripDigest_MentionsWateringAid()
+    {
+        var plant = await CreatePlant("Aided Annie", intervalDays: 4, daysSinceWatered: 3);
+
+        var response = await _client.PutAsJsonAsync("/api/vacation", new
+        {
+            enabled = true,
+            departureDate = DateTime.UtcNow.Date.AddDays(1).ToString("yyyy-MM-dd"),
+            returnDate = DateTime.UtcNow.Date.AddDays(6).ToString("yyyy-MM-dd"),
+            passiveWatering = new[] { new { plantId = plant.Id, method = "DripBag", days = (int?)null } },
+        }, Options);
+        response.EnsureSuccessStatusCode();
+
+        var result = await RunCheckAsync();
+
+        Assert.Equal(1, result.SentDigests);
+        Assert.Contains("Aided Annie", _publisher.Messages.Single(), StringComparison.Ordinal);
+        Assert.Contains("drip bottle", _publisher.Messages.Single(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task VacationOff_NormalDigestUnaffected()
     {
         _ = await CreatePlant("Ordinary", intervalDays: 5, daysSinceWatered: 9);

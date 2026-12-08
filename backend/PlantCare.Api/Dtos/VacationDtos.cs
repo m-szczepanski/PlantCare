@@ -1,3 +1,6 @@
+using System.ComponentModel.DataAnnotations;
+using PlantCare.Api.Models;
+
 namespace PlantCare.Api.Dtos;
 
 public enum VacationPhase
@@ -16,6 +19,20 @@ public enum VacationAction
     NotScheduled,
 }
 
+/// <summary>A passive watering aid the user plans to leave for one plant during the trip.</summary>
+public class PassiveWateringChoiceDto
+{
+    public int PlantId { get; set; }
+
+    public PassiveWateringMethod Method { get; set; }
+
+    /// <summary>Override of the method's typical reach; null = use the default.</summary>
+    [Range(1, 365)]
+    public int? Days { get; set; }
+}
+
+public sealed record PassiveWateringOptionDto(PassiveWateringMethod Method, int DefaultDays);
+
 public class UpdateVacationDto
 {
     public bool Enabled { get; set; }
@@ -23,6 +40,9 @@ public class UpdateVacationDto
     public DateTime? DepartureDate { get; set; }
 
     public DateTime? ReturnDate { get; set; }
+
+    /// <summary>Full replacement list of watering aids for the trip; null = keep the stored ones.</summary>
+    public List<PassiveWateringChoiceDto>? PassiveWatering { get; set; }
 }
 
 public sealed record VacationPlanItemDto(
@@ -36,7 +56,11 @@ public sealed record VacationPlanItemDto(
     int? ShortfallDays,
     DateTime? NextDueDate,
     string DueMessage,
-    bool HasDevice);
+    bool HasDevice,
+    PassiveWateringMethod? PassiveWateringMethod,
+    int? PassiveWateringDays,
+    int? DryToleranceDays,
+    bool ToleranceEstimated);
 
 public sealed record VacationResponseDto(
     bool Enabled,
@@ -46,4 +70,6 @@ public sealed record VacationResponseDto(
     int? LengthDays,
     DateTime? PreWaterDay,
     int? DryingPercent,
-    IReadOnlyList<VacationPlanItemDto> Plan);
+    IReadOnlyList<VacationPlanItemDto> Plan,
+    IReadOnlyList<PassiveWateringOptionDto> PassiveOptions,
+    IReadOnlyList<PassiveWateringChoiceDto> PassiveWatering);

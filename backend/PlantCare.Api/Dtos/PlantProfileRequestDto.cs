@@ -15,6 +15,10 @@ public class PlantProfileRequestDto
     [Range(1, 3650)]
     public int DefaultWateringIntervalDays { get; set; } = 7;
 
+    /// <summary>Days this species tolerates without water before showing harm; null = estimated.</summary>
+    [Range(1, 365)]
+    public int? DryToleranceDays { get; set; }
+
     [Range(0, 3)]
     public LightRequirement LightRequirement { get; set; }
 

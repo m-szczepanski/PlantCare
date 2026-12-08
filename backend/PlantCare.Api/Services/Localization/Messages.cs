@@ -42,6 +42,11 @@ public static class Messages
             ["digest.vacation.amount"] = "{0} ml",
             ["digest.vacation.deep"] = "water until it drains",
             ["digest.vacation.risk"] = " — may not last until you are back",
+            ["digest.vacation.aid"] = "(with a {0})",
+            ["digest.vacation.method.DripBag"] = "drip bottle",
+            ["digest.vacation.method.WickingRope"] = "wicking rope",
+            ["digest.vacation.method.TerracottaSpike"] = "clay spike",
+            ["digest.vacation.method.CapillaryMat"] = "capillary mat",
 
             ["test.title"] = "PlantCare test notification",
             ["test.body"] = "This is a test push from PlantCare. If you can read this on your phone, "
@@ -138,6 +143,11 @@ public static class Messages
             ["digest.vacation.amount"] = "{0} ml",
             ["digest.vacation.deep"] = "podlej obficie, aż woda zacznie kapać",
             ["digest.vacation.risk"] = " — może nie wystarczyć do Twojego powrotu",
+            ["digest.vacation.aid"] = "(z: {0})",
+            ["digest.vacation.method.DripBag"] = "butelką kroczącą",
+            ["digest.vacation.method.WickingRope"] = "sznurkiem nawadniającym",
+            ["digest.vacation.method.TerracottaSpike"] = "glinianym kolcem",
+            ["digest.vacation.method.CapillaryMat"] = "matą kapilarną",
 
             ["test.title"] = "Testowe powiadomienie PlantCare",
             ["test.body"] = "To jest testowe powiadomienie z PlantCare. Jeśli to widzisz, "

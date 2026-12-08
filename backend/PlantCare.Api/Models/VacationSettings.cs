@@ -21,4 +21,11 @@ public class VacationSettings
 
     /// <summary>When the pre-departure watering reminder was sent (dedup per trip).</summary>
     public DateTime? PreWaterReminderSentAt { get; set; }
+
+    /// <summary>
+    /// JSON array of per-plant watering aids left for this trip
+    /// (<c>[{plantId, method, days}]</c>, <see cref="PassiveWateringMethod"/> stored
+    /// as text); null or blank means no aids.
+    /// </summary>
+    public string? PassiveWateringJson { get; set; }
 }
