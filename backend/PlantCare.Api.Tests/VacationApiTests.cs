@@ -184,5 +184,66 @@ public class VacationApiTests : IDisposable
         Assert.Empty(vacation.Plan);
     }
 
+    [Fact]
+    public async Task Vacation_ShiftsPlantDueDatesOutOfTheWindow()
+    {
+        // Watered 7 days ago, interval 10 → base due today+3, inside the trip.
+        await CreatePlant("Shifted Sam", intervalDays: 10, daysSinceWatered: 7);
+
+        await SetVacation(true, Today.AddDays(1), Today.AddDays(8));
+
+        var plant = Assert.Single(await GetPlants());
+        Assert.Equal(PlantDueStatus.Upcoming, plant.DueStatus);
+        Assert.Equal(9, plant.DaysUntilDue);
+        Assert.Equal(Today.AddDays(9).ToDateTime(TimeOnly.MinValue), plant.NextDueDate);
+    }
+
+    [Fact]
+    public async Task Vacation_LeavesPreDepartureDueDatesAlone()
+    {
+        await CreatePlant("Home Harry", intervalDays: 10, daysSinceWatered: 7);
+        await CreatePlant("Overdue Olivia", intervalDays: 7, daysSinceWatered: 9);
+
+        await SetVacation(true, Today.AddDays(5), Today.AddDays(12));
+
+        var plants = await GetPlants();
+        var harry = plants.Single(p => p.NickName == "Home Harry");
+        Assert.Equal(3, harry.DaysUntilDue);
+        var olivia = plants.Single(p => p.NickName == "Overdue Olivia");
+        Assert.Equal(PlantDueStatus.Overdue, olivia.DueStatus);
+        Assert.Equal(-2, olivia.DaysUntilDue);
+    }
+
+    [Fact]
+    public async Task Vacation_PastWindow_CountsOverdueFromTheFirstDayBack()
+    {
+        // Base due 15 days ago lands inside the old trip → overdue from return+1.
+        await CreatePlant("Late Linda", intervalDays: 10, daysSinceWatered: 25);
+
+        await SetVacation(true, Today.AddDays(-20), Today.AddDays(-12));
+
+        var plant = Assert.Single(await GetPlants());
+        Assert.Equal(PlantDueStatus.Overdue, plant.DueStatus);
+        Assert.Equal(-11, plant.DaysUntilDue);
+    }
+
+    [Fact]
+    public async Task Vacation_Disabled_RestoresTheOriginalSchedule()
+    {
+        await CreatePlant("Bouncing Bob", intervalDays: 10, daysSinceWatered: 7);
+        await SetVacation(true, Today.AddDays(1), Today.AddDays(8));
+        await SetVacation(false, null, null);
+
+        var plant = Assert.Single(await GetPlants());
+        Assert.Equal(3, plant.DaysUntilDue);
+    }
+
+    private async Task<List<PlantResponseDto>> GetPlants()
+    {
+        var response = await _client.GetAsync("/api/plants");
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<List<PlantResponseDto>>(Options))!;
+    }
+
     public void Dispose() => _factory.Dispose();
 }

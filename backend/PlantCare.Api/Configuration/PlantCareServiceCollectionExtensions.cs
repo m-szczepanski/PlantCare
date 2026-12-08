@@ -126,6 +126,7 @@ public static class PlantCareServiceCollectionExtensions
         services.AddScoped<IJournalService, JournalService>();
         services.AddScoped<IExportImportService, ExportImportService>();
         services.AddScoped<IStatusService, StatusService>();
+        services.AddScoped<IVacationWindows, VacationWindows>();
         services.AddScoped<IVacationService, VacationService>();
         services.AddHttpClient();
         services.AddScoped<IDashboardService, DashboardService>();

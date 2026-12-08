@@ -23,13 +23,23 @@ public interface IWateringScheduleService
 
     PlantDueInfo GetDueInfo(CareTask? wateringTask, Plant plant, DateOnly today);
 
+    PlantDueInfo GetDueInfo(CareTask? wateringTask, Plant plant, DateOnly today, bool applyVacation);
+
     TopUpDueInfo GetTopUpDueInfo(CareTask? wateringTask, CareTask? topUpTask, Plant plant);
 
     TopUpDueInfo GetTopUpDueInfo(CareTask? wateringTask, CareTask? topUpTask, Plant plant, DateOnly today);
+
+    TopUpDueInfo GetTopUpDueInfo(
+        CareTask? wateringTask,
+        CareTask? topUpTask,
+        Plant plant,
+        DateOnly today,
+        bool applyVacation);
 }
 
 /// <summary>Single source of truth for watering (and watering-derived top-up) due-date/status logic.</summary>
-public sealed class WateringScheduleService(IAppLocalizer localizer) : IWateringScheduleService
+public sealed class WateringScheduleService(IAppLocalizer localizer, IVacationWindows? vacations = null)
+    : IWateringScheduleService
 {
     public const int MinWateringCycleForTopUp = 3;
 
@@ -39,6 +49,9 @@ public sealed class WateringScheduleService(IAppLocalizer localizer) : IWatering
         => GetDueInfo(wateringTask, plant, DateOnly.FromDateTime(DateTime.UtcNow.Date));
 
     public PlantDueInfo GetDueInfo(CareTask? wateringTask, Plant plant, DateOnly today)
+        => GetDueInfo(wateringTask, plant, today, applyVacation: true);
+
+    public PlantDueInfo GetDueInfo(CareTask? wateringTask, Plant plant, DateOnly today, bool applyVacation)
     {
         if (wateringTask?.Type == CareTaskType.TopUpWatering)
         {
@@ -52,12 +65,13 @@ public sealed class WateringScheduleService(IAppLocalizer localizer) : IWatering
                 return new PlantDueInfo(PlantDueStatus.NotScheduled, null, null, null, localizer.T("due.none"));
             }
 
-            var (topUpStatus, topUpMessage) = StatusAndMessage(topUp.Value.NextDue, today);
+            var topUpDue = VacationShift(topUp.Value.NextDue, applyVacation);
+            var (topUpStatus, topUpMessage) = StatusAndMessage(topUpDue, today);
             return new PlantDueInfo(
                 topUpStatus,
                 topUp.Value.Interval,
-                topUp.Value.NextDue.DayNumber - today.DayNumber,
-                topUp.Value.NextDue,
+                topUpDue.DayNumber - today.DayNumber,
+                topUpDue,
                 topUpMessage);
         }
 
@@ -88,6 +102,16 @@ public sealed class WateringScheduleService(IAppLocalizer localizer) : IWatering
             }
         }
 
+        // Vacation mode moves watering out of the away window (the whole timeframe
+        // the user chose): a due date falling inside the trip is floored to the
+        // day after the return, so the plant is never overdue while nobody is
+        // home and needs water right after getting back. Overdue from before the
+        // departure stays overdue; fertilizing/repotting schedules are untouched.
+        if (isWatering)
+        {
+            nextDue = VacationShift(nextDue, applyVacation);
+        }
+
         // A sick/bad checkup answer pauses fertilizing: clamp the due date out to
         // the next checkup day (the soil-wet clamp pattern: a floor, never a pull
         // forward, and overdue after the resume day counts from it).
@@ -108,6 +132,14 @@ public sealed class WateringScheduleService(IAppLocalizer localizer) : IWatering
         => GetTopUpDueInfo(wateringTask, topUpTask, plant, DateOnly.FromDateTime(DateTime.UtcNow.Date));
 
     public TopUpDueInfo GetTopUpDueInfo(CareTask? wateringTask, CareTask? topUpTask, Plant plant, DateOnly today)
+        => GetTopUpDueInfo(wateringTask, topUpTask, plant, today, applyVacation: true);
+
+    public TopUpDueInfo GetTopUpDueInfo(
+        CareTask? wateringTask,
+        CareTask? topUpTask,
+        Plant plant,
+        DateOnly today,
+        bool applyVacation)
     {
         if (topUpTask is null)
         {
@@ -121,8 +153,25 @@ public sealed class WateringScheduleService(IAppLocalizer localizer) : IWatering
         }
 
         var (nextDue, _) = computed.Value;
+        nextDue = VacationShift(nextDue, applyVacation);
         var (status, message) = StatusAndMessage(nextDue, today);
         return new TopUpDueInfo(true, status, nextDue.DayNumber - today.DayNumber, nextDue, message);
+    }
+
+    /// <summary>
+    /// Floors a due date landing inside the active/planned vacation window to the
+    /// day after the return (a floor like the soil-wet deferral: never earlier).
+    /// Callers computing the pre-trip plan pass <c>applyVacation: false</c> to see
+    /// the base schedule; device auto-watering keeps watering on the real clock.
+    /// </summary>
+    private DateOnly VacationShift(DateOnly nextDue, bool applyVacation)
+    {
+        if (!applyVacation || vacations?.Read() is not { } window)
+        {
+            return nextDue;
+        }
+
+        return window.Covers(nextDue) ? window.FirstDayAfter : nextDue;
     }
 
     /// <summary>

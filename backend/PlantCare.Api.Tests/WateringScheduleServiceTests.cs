@@ -666,4 +666,121 @@ public class WateringScheduleServiceTests
         Assert.False(SoilTypes.IsHighlyPermeable(SoilType.SelfWatering));
         Assert.False(SoilTypes.IsHighlyPermeable(null));
     }
+
+    private sealed class FixedVacationWindows(VacationWindow? window) : IVacationWindows
+    {
+        public VacationWindow? Read() => window;
+
+        public void Invalidate()
+        {
+        }
+    }
+
+    private static WateringScheduleService VacationService(DateOnly departure, DateOnly returnDay)
+        => new(new AppLocalizer("en"), new FixedVacationWindows(new VacationWindow(departure, returnDay)));
+
+    [Fact]
+    public void Vacation_DueMidTrip_FloorsToDayAfterReturn()
+    {
+        var plant = Plant(intervalDays: 10, lastDoneAt: new DateTime(2026, 3, 8));
+        var service = VacationService(new DateOnly(2026, 3, 16), new DateOnly(2026, 3, 23));
+
+        var due = service.GetDueInfo(Watering(plant), plant, Today);
+
+        Assert.Equal(PlantDueStatus.Upcoming, due.Status);
+        Assert.Equal(new DateOnly(2026, 3, 24), due.NextDueDate);
+        Assert.Equal(9, due.DaysUntilDue);
+    }
+
+    [Fact]
+    public void Vacation_DueBeforeDeparture_StaysUnshifted()
+    {
+        var plant = Plant(intervalDays: 10, lastDoneAt: new DateTime(2026, 3, 8));
+        var service = VacationService(new DateOnly(2026, 3, 20), new DateOnly(2026, 3, 28));
+
+        var due = service.GetDueInfo(Watering(plant), plant, Today);
+
+        Assert.Equal(new DateOnly(2026, 3, 18), due.NextDueDate);
+    }
+
+    [Fact]
+    public void Vacation_DueAfterReturn_StaysUnshifted()
+    {
+        var plant = Plant(intervalDays: 10, lastDoneAt: new DateTime(2026, 3, 8));
+        var service = VacationService(new DateOnly(2026, 3, 16), new DateOnly(2026, 3, 17));
+
+        var due = service.GetDueInfo(Watering(plant), plant, Today);
+
+        Assert.Equal(new DateOnly(2026, 3, 18), due.NextDueDate);
+    }
+
+    [Fact]
+    public void Vacation_OverdueBeforeDeparture_StaysOverdue()
+    {
+        var plant = Plant(intervalDays: 7, lastDoneAt: new DateTime(2026, 3, 3));
+        var service = VacationService(new DateOnly(2026, 3, 16), new DateOnly(2026, 3, 23));
+
+        var due = service.GetDueInfo(Watering(plant), plant, Today);
+
+        Assert.Equal(PlantDueStatus.Overdue, due.Status);
+        Assert.Equal(-5, due.DaysUntilDue);
+    }
+
+    [Fact]
+    public void Vacation_PastWindow_CountsOverdueFromReturnDay()
+    {
+        var plant = Plant(intervalDays: 10, lastDoneAt: new DateTime(2026, 2, 18));
+        var service = VacationService(new DateOnly(2026, 2, 23), new DateOnly(2026, 3, 2));
+
+        var due = service.GetDueInfo(Watering(plant), plant, Today);
+
+        // Base due 2026-03-04 is inside the trip — overdue counts from the
+        // first day back (03-03), never from the pre-vacation schedule.
+        Assert.Equal(PlantDueStatus.Overdue, due.Status);
+        Assert.Equal(new DateOnly(2026, 3, 3), due.NextDueDate);
+        Assert.Equal(-12, due.DaysUntilDue);
+    }
+
+    [Fact]
+    public void Vacation_PlannerCanReadTheUnshiftedSchedule()
+    {
+        var plant = Plant(intervalDays: 10, lastDoneAt: new DateTime(2026, 3, 8));
+        var service = VacationService(new DateOnly(2026, 3, 16), new DateOnly(2026, 3, 23));
+
+        var due = service.GetDueInfo(Watering(plant), plant, Today, applyVacation: false);
+
+        Assert.Equal(new DateOnly(2026, 3, 18), due.NextDueDate);
+    }
+
+    [Fact]
+    public void Vacation_FertilizingStaysUnshifted()
+    {
+        var plant = Plant(intervalDays: 10, lastDoneAt: new DateTime(2026, 3, 8));
+        var fertilizing = new CareTask
+        {
+            Type = CareTaskType.Fertilizing,
+            IntervalDays = 10,
+            LastDoneAt = new DateTime(2026, 3, 8),
+        };
+        plant.CareTasks.Add(fertilizing);
+        var service = VacationService(new DateOnly(2026, 3, 16), new DateOnly(2026, 3, 23));
+
+        var due = service.GetDueInfo(fertilizing, plant, Today);
+
+        Assert.Equal(new DateOnly(2026, 3, 18), due.NextDueDate);
+    }
+
+    [Fact]
+    public void Vacation_TopUpMidTrip_FloorsToDayAfterReturn()
+    {
+        var plant = Plant(intervalDays: 10, lastDoneAt: new DateTime(2026, 3, 13));
+        plant.CareTasks.Add(new CareTask { Type = CareTaskType.TopUpWatering });
+        var service = VacationService(new DateOnly(2026, 3, 16), new DateOnly(2026, 3, 23));
+
+        // Derived top-up = anchor + 5 days = 2026-03-18, inside the trip.
+        var due = service.GetTopUpDueInfo(Watering(plant), TopUp(plant), plant, Today);
+
+        Assert.Equal(new DateOnly(2026, 3, 24), due.NextDueDate);
+        Assert.Equal(9, due.DaysUntilDue);
+    }
 }

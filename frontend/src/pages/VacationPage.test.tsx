@@ -151,7 +151,8 @@ describe("VacationPage", () => {
 
     expect(await screen.findByText("Monstera")).toBeInTheDocument();
     expect(screen.getByText(/425 ml/)).toBeInTheDocument();
-    expect(screen.getByText("water until it drains")).toBeInTheDocument();
+    expect(screen.getAllByText(/would need water on/)).toHaveLength(2);
+    expect(screen.getByText(/water until it drains/)).toBeInTheDocument();
     expect(screen.getByText("3 days short")).toBeInTheDocument();
     expect(screen.getByText(/1 plant is fine without water/)).toBeInTheDocument();
     expect(

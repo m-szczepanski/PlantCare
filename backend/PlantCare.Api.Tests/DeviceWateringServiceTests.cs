@@ -101,6 +101,44 @@ public class DeviceWateringServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ActiveVacation_KeepsWateringOnTheRealClock()
+    {
+        var device = await CreateDevice();
+
+        // Due exactly today on the base schedule.
+        var dueToday = await _client.PostAsJsonAsync("/api/plants", new
+        {
+            nickName = "Fern",
+            deviceId = device.Id,
+            customWateringIntervalDays = 7,
+            lastWateredAt = DateTime.UtcNow.Date.AddDays(-7),
+        }, Options);
+        Assert.Equal(HttpStatusCode.Created, dueToday.StatusCode);
+        var plant = (await dueToday.Content.ReadFromJsonAsync<PlantResponseDto>(Options))!;
+        Assert.Equal(PlantDueStatus.DueToday, plant.DueStatus);
+
+        // The vacation window (started yesterday) floors the human-facing due
+        // date past the return; devices must still water on the real clock.
+        var vacation = await _client.PutAsJsonAsync("/api/vacation", new
+        {
+            enabled = true,
+            departureDate = DateTime.UtcNow.Date.AddDays(-1).ToString("yyyy-MM-dd"),
+            returnDate = DateTime.UtcNow.Date.AddDays(5).ToString("yyyy-MM-dd"),
+        }, Options);
+        Assert.Equal(HttpStatusCode.OK, vacation.StatusCode);
+
+        var shifted = await _client.GetAsync("/api/plants");
+        var shiftedPlant = (await shifted.Content.ReadFromJsonAsync<List<PlantResponseDto>>(Options))!
+            .Single(p => p.Id == plant.Id);
+        Assert.Equal(PlantDueStatus.Upcoming, shiftedPlant.DueStatus);
+
+        var result = await RunWateringAsync();
+
+        Assert.Equal(1, result.Watered);
+        Assert.Single(_bus.Published);
+    }
+
+    [Fact]
     public async Task PerDayCap_PreventsSecondCommand()
     {
         var device = await CreateDevice();

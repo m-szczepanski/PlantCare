@@ -247,7 +247,11 @@ function VacationPlanCard({ item }: { item: VacationPlanItem }) {
             {item.amountMilliliters !== null
               ? t("vacation.amount", { count: item.amountMilliliters })
               : t("vacation.deepWater")}
-            <span className="text-muted-foreground">· {item.dueMessage}</span>
+            {item.nextDueDate && (
+              <span className="text-muted-foreground">
+                · {t("vacation.dueWhileAway", { date: formatDate(item.nextDueDate, locale) })}
+              </span>
+            )}
           </p>
           {item.coveredUntil && (
             <p className="text-xs text-muted-foreground">
