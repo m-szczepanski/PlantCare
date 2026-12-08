@@ -32,6 +32,7 @@ function emptyInput(): PlantProfileInput {
     lightRequirement: "Medium",
     humidityNotes: "",
     careTips: "",
+    dryToleranceDays: null,
     toxicToPets: false,
     toxicToChildren: false,
     diagnosisChecklist: "",
@@ -46,6 +47,7 @@ function toInput(profile: PlantProfile): PlantProfileInput {
     lightRequirement: profile.lightRequirement,
     humidityNotes: profile.humidityNotes,
     careTips: profile.careTips,
+    dryToleranceDays: profile.dryToleranceDays,
     toxicToPets: profile.toxicToPets,
     toxicToChildren: profile.toxicToChildren,
     diagnosisChecklist: profile.diagnosisChecklist ?? "",
@@ -140,6 +142,23 @@ export function ProfilesPage() {
                     value={draft.defaultWateringIntervalDays}
                     onChange={(e) =>
                       setDraft({ ...draft, defaultWateringIntervalDays: Number(e.target.value) })
+                    }
+                    className={touchField}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="pfTolerance">{t("profiles.dryTolerance")}</Label>
+                  <Input
+                    id="pfTolerance"
+                    type="number"
+                    min={1}
+                    placeholder={t("profiles.dryTolerancePlaceholder")}
+                    value={draft.dryToleranceDays ?? ""}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        dryToleranceDays: e.target.value === "" ? null : Number(e.target.value),
+                      })
                     }
                     className={touchField}
                   />

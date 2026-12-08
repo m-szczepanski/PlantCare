@@ -15,6 +15,7 @@ const monstera: PlantProfile = {
   commonName: "Monstera",
   scientificName: "Monstera deliciosa",
   defaultWateringIntervalDays: 7,
+  dryToleranceDays: null,
   lightRequirement: "Bright",
   humidityNotes: "Loves misting.",
   careTips: "Feed monthly.",

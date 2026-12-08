@@ -223,6 +223,7 @@ export interface PlantProfile extends PlantProfileOption {
   lightRequirement: LightRequirement;
   humidityNotes: string;
   careTips: string;
+  dryToleranceDays: number | null;
   toxicToPets: boolean;
   toxicToChildren: boolean;
   diagnosisChecklist: string | null;
@@ -236,6 +237,7 @@ export interface PlantProfileInput {
   lightRequirement: LightRequirement;
   humidityNotes: string;
   careTips: string;
+  dryToleranceDays?: number | null;
   toxicToPets?: boolean;
   toxicToChildren?: boolean;
   diagnosisChecklist?: string | null;
@@ -337,6 +339,19 @@ export type VacationPhase = "Off" | "Planned" | "Active" | "Ended";
 
 export type VacationAction = "PreWater" | "PreWaterAtRisk" | "NoAction" | "NotScheduled";
 
+export type PassiveWateringMethod = "DripBag" | "WickingRope" | "TerracottaSpike" | "CapillaryMat";
+
+export interface PassiveWateringOption {
+  method: PassiveWateringMethod;
+  defaultDays: number;
+}
+
+export interface PassiveWateringChoice {
+  plantId: number;
+  method: PassiveWateringMethod;
+  days: number | null;
+}
+
 export interface VacationPlanItem {
   plantId: number;
   nickName: string;
@@ -349,6 +364,10 @@ export interface VacationPlanItem {
   nextDueDate: string | null;
   dueMessage: string;
   hasDevice: boolean;
+  passiveWateringMethod: PassiveWateringMethod | null;
+  passiveWateringDays: number | null;
+  dryToleranceDays: number | null;
+  toleranceEstimated: boolean;
 }
 
 export interface VacationInfo {
@@ -360,10 +379,13 @@ export interface VacationInfo {
   preWaterDay: string | null;
   dryingPercent: number | null;
   plan: VacationPlanItem[];
+  passiveOptions: PassiveWateringOption[];
+  passiveWatering: PassiveWateringChoice[];
 }
 
 export interface VacationInput {
   enabled: boolean;
   departureDate?: string | null;
   returnDate?: string | null;
+  passiveWatering?: PassiveWateringChoice[] | null;
 }

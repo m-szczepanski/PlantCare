@@ -26,7 +26,16 @@ const off: VacationInfo = {
   preWaterDay: null,
   dryingPercent: null,
   plan: [],
+  passiveOptions: [],
+  passiveWatering: [],
 };
+
+const passiveOptions = [
+  { method: "DripBag" as const, defaultDays: 10 },
+  { method: "WickingRope" as const, defaultDays: 14 },
+  { method: "TerracottaSpike" as const, defaultDays: 12 },
+  { method: "CapillaryMat" as const, defaultDays: 7 },
+];
 
 const planned: VacationInfo = {
   enabled: true,
@@ -36,6 +45,8 @@ const planned: VacationInfo = {
   lengthDays: 8,
   preWaterDay: `${isoDay(4)}T00:00:00`,
   dryingPercent: -9,
+  passiveOptions,
+  passiveWatering: [],
   plan: [
     {
       plantId: 1,
@@ -49,6 +60,10 @@ const planned: VacationInfo = {
       nextDueDate: `${isoDay(3)}T00:00:00`,
       dueMessage: "3 days until due",
       hasDevice: false,
+      passiveWateringMethod: null,
+      passiveWateringDays: null,
+      dryToleranceDays: 11,
+      toleranceEstimated: true,
     },
     {
       plantId: 2,
@@ -62,6 +77,10 @@ const planned: VacationInfo = {
       nextDueDate: `${isoDay(2)}T00:00:00`,
       dueMessage: "2 days until due",
       hasDevice: true,
+      passiveWateringMethod: null,
+      passiveWateringDays: null,
+      dryToleranceDays: 20,
+      toleranceEstimated: false,
     },
     {
       plantId: 3,
@@ -75,6 +94,10 @@ const planned: VacationInfo = {
       nextDueDate: `${isoDay(30)}T00:00:00`,
       dueMessage: "30 days until due",
       hasDevice: false,
+      passiveWateringMethod: null,
+      passiveWateringDays: null,
+      dryToleranceDays: 45,
+      toleranceEstimated: true,
     },
   ],
 };
@@ -118,6 +141,7 @@ describe("VacationPage", () => {
         enabled: true,
         departureDate: isoDay(5),
         returnDate: isoDay(12),
+        passiveWatering: [],
       }),
     );
   });
@@ -142,7 +166,9 @@ describe("VacationPage", () => {
 
     fireEvent.click(await screen.findByRole("switch"));
 
-    await waitFor(() => expect(vacationApi.update).toHaveBeenCalledWith({ enabled: false }));
+    await waitFor(() =>
+      expect(vacationApi.update).toHaveBeenCalledWith({ enabled: false, passiveWatering: [] }),
+    );
   });
 
   it("renders the pre-trip watering plan with amounts and risk flags", async () => {
@@ -159,5 +185,67 @@ describe("VacationPage", () => {
       screen.getByText("Low light during your stay: pots dry about 9% slower than usual."),
     ).toBeInTheDocument();
     expect(screen.getByText(/Your watering device keeps this plant watered/)).toBeInTheDocument();
+  });
+
+  it("shows dry tolerance info per plant", async () => {
+    vi.mocked(vacationApi.get).mockResolvedValue(planned);
+    renderWithProviders(<VacationPage />, { route: "/vacation" });
+
+    expect(await screen.findByText(/endures about 11 days without water/)).toBeInTheDocument();
+    expect(screen.getByText(/endures about 20 days without water/)).toBeInTheDocument();
+    // One is an estimate, the other a curated profile value.
+    expect(screen.getAllByText(/typical for the species/)).toHaveLength(1);
+  });
+
+  it("assigns a watering aid and saves it with the plan", async () => {
+    vi.mocked(vacationApi.get).mockResolvedValue(planned);
+    vi.mocked(vacationApi.update).mockResolvedValue(planned);
+    renderWithProviders(<VacationPage />, { route: "/vacation" });
+
+    const picker = (await screen.findAllByRole("combobox", { name: "Watering aid" }))[0];
+    fireEvent.click(picker);
+    fireEvent.click(await screen.findByRole("option", { name: /Wicking rope/ }));
+
+    fireEvent.change(screen.getByLabelText("Days of supply"), { target: { value: "12" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save plan" }));
+
+    await waitFor(() =>
+      expect(vacationApi.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          passiveWatering: [{ plantId: 1, method: "WickingRope", days: 12 }],
+        }),
+      ),
+    );
+  });
+
+  it("prefers the default days when the override is left empty", async () => {
+    vi.mocked(vacationApi.get).mockResolvedValue(planned);
+    vi.mocked(vacationApi.update).mockResolvedValue(planned);
+    renderWithProviders(<VacationPage />, { route: "/vacation" });
+
+    const picker = (await screen.findAllByRole("combobox", { name: "Watering aid" }))[0];
+    fireEvent.click(picker);
+    fireEvent.click(await screen.findByRole("option", { name: /Drip bottle/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Save plan" }));
+
+    await waitFor(() =>
+      expect(vacationApi.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          passiveWatering: [{ plantId: 1, method: "DripBag", days: null }],
+        }),
+      ),
+    );
+  });
+
+  it("renders previously stored aids on reload", async () => {
+    vi.mocked(vacationApi.get).mockResolvedValue({
+      ...planned,
+      passiveWatering: [{ plantId: 1, method: "CapillaryMat", days: 5 }],
+    });
+    renderWithProviders(<VacationPage />, { route: "/vacation" });
+
+    const picker = (await screen.findAllByRole("combobox", { name: "Watering aid" }))[0];
+    expect(picker).toHaveTextContent("Capillary mat");
+    expect(screen.getByLabelText("Days of supply")).toHaveValue(5);
   });
 });
